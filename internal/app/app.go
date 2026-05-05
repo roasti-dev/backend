@@ -31,9 +31,11 @@ import (
 	"github.com/nikpivkin/roasti-app-backend/internal/likes"
 	"github.com/nikpivkin/roasti-app-backend/internal/log"
 	"github.com/nikpivkin/roasti-app-backend/internal/notifications"
+	"github.com/nikpivkin/roasti-app-backend/internal/posts"
 	"github.com/nikpivkin/roasti-app-backend/internal/recipes"
 	"github.com/nikpivkin/roasti-app-backend/internal/uploads"
 	"github.com/nikpivkin/roasti-app-backend/internal/users"
+	"github.com/nikpivkin/roasti-app-backend/internal/votes"
 )
 
 type App struct {
@@ -127,6 +129,13 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 
 	ul := &userLibrary{users: userRepo, likes: likeService, recipes: recipeService, articles: articleService}
 
+	voteRepo := votes.NewRepository(runner)
+	voteService := votes.NewService(voteRepo)
+	voteEnricher := votes.NewEnricher(voteService)
+
+	postRepo := posts.NewRepository(database, runner)
+	postService := posts.NewService(postRepo, uploader, bus, commentService, voteService, voteEnricher)
+
 	strictHandler := handlers.NewServerHandler(
 		handlers.Config{
 			SecureCookies: cfg.SecureCookies,
@@ -134,6 +143,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		recipeService, authService,
 		userService, uploader,
 		articleService,
+		postService,
 		ul,
 		commentService,
 		notificationService,

@@ -67,6 +67,13 @@ func (s *Service) HandleEvent(e events.Event) {
 		n = Notification{ID: id.NewID(), UserID: ev.OwnerID, Type: TypeCommentBean, ActorID: ev.ByUserID, EntityID: ev.BeanID}
 	case events.UserFollowed:
 		n = Notification{ID: id.NewID(), UserID: ev.TargetID, Type: TypeFollow, ActorID: ev.FollowerID, EntityID: ev.FollowerID}
+	case events.PostVoted:
+		n = Notification{ID: id.NewID(), UserID: ev.OwnerID, Type: TypeVotePost, ActorID: ev.ByUserID, EntityID: ev.PostID}
+	case events.PostCommentCreated:
+		if ev.OwnerID == ev.ByUserID {
+			return
+		}
+		n = Notification{ID: id.NewID(), UserID: ev.OwnerID, Type: TypeCommentPost, ActorID: ev.ByUserID, EntityID: ev.PostID}
 	default:
 		return
 	}

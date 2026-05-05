@@ -27,6 +27,8 @@ tags:
     description: In-app notification management
   - name: beans
     description: Global coffee bean catalog
+  - name: posts
+    description: Short-form user posts
 paths:
   /health:
     get:
@@ -287,6 +289,287 @@ paths:
                 $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
         "404":
           description: Article not found
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+  /api/v1/posts:
+    get:
+      summary: List posts
+      operationId: listPosts
+      description: Returns a paginated list of posts sorted by date (newest first).
+      tags: [posts]
+      parameters:
+        - name: author_id
+          in: query
+          description: Filter by author ID
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            $ref: "./models.yaml#/components/schemas/PageParam"
+        - name: limit
+          in: query
+          schema:
+            $ref: "./models.yaml#/components/schemas/LimitParam"
+      responses:
+        "200":
+          description: Paginated list of posts
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/PostPage"
+        "500":
+          description: Internal server error
+
+    post:
+      summary: Create post
+      operationId: createPost
+      description: Creates a new post on behalf of the authenticated user.
+      tags: [posts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "./models.yaml#/components/schemas/CreatePostRequest"
+      responses:
+        "201":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/Post"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+  /api/v1/posts/{post_id}:
+    get:
+      summary: Get post by ID
+      operationId: getPost
+      description: Returns a single post by its ID.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+      responses:
+        "200":
+          description: Post
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/Post"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+    put:
+      summary: Update post
+      operationId: updatePost
+      description: Updates an existing post. Only the author can update their own post.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "./models.yaml#/components/schemas/UpdatePostRequest"
+      responses:
+        "200":
+          description: Post updated
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/Post"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+        "403":
+          description: Not allowed (not author)
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+    delete:
+      summary: Delete post
+      operationId: deletePost
+      description: Permanently deletes a post. Only the author can delete their own post.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/posts/{post_id}/vote:
+    put:
+      summary: Cast or replace vote on a post
+      operationId: putPostVote
+      description: Sets the current user's vote to up or down. Replaces any existing vote.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - type
+              properties:
+                type:
+                  $ref: "./models.yaml#/components/schemas/PostVoteType"
+                  description: Vote direction
+      responses:
+        "200":
+          description: Vote applied
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/VoteResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+    delete:
+      summary: Remove vote from a post
+      operationId: deletePostVote
+      description: Removes the current user's vote from a post.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+      responses:
+        "200":
+          description: Vote removed
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/VoteResponse"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+  /api/v1/posts/{post_id}/comments:
+    get:
+      summary: List post comments
+      operationId: listPostComments
+      description: Returns a paginated list of root comments with their replies.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+        - name: page
+          in: query
+          schema:
+            $ref: "./models.yaml#/components/schemas/PageParam"
+        - name: limit
+          in: query
+          schema:
+            $ref: "./models.yaml#/components/schemas/LimitParam"
+      responses:
+        "200":
+          description: Paginated list of comments
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/CommentPage"
+        "404":
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+
+    post:
+      summary: Add comment to post
+      operationId: createPostComment
+      description: Adds a comment to a post on behalf of the authenticated user.
+      tags: [posts]
+      parameters:
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique post identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "./models.yaml#/components/schemas/CreateCommentRequest"
+      responses:
+        "201":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/Comment"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Post not found
           content:
             application/json:
               schema:

@@ -17,4 +17,6 @@ const (
 	TypeCommentArticle = "comment_article"
 	TypeCommentBean    = "comment_bean"
 	TypeFollow         = "follow"
+	TypeVotePost       = "vote_post"
+	TypeCommentPost    = "comment_post"
 )

@@ -1,0 +1,208 @@
+package posts
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+
+	sq "github.com/Masterminds/squirrel"
+
+	"github.com/nikpivkin/roasti-app-backend/internal/api/models"
+	"github.com/nikpivkin/roasti-app-backend/internal/x/sqlutil"
+)
+
+const postsTable = "posts"
+
+var postSelectColumns = []string{
+	"posts.id",
+	"posts.author_id",
+	"posts.text",
+	"posts.photos",
+	"posts.recipe_id",
+	"CASE WHEN posts.recipe_id IS NULL THEN NULL WHEN recipes.id IS NOT NULL THEN 'available' ELSE 'unavailable' END",
+	"posts.created_at",
+	"posts.updated_at",
+	"users.username",
+	"users.name",
+	"users.avatar_id",
+}
+
+type Repository struct {
+	db     *sql.DB
+	runner sq.StdSqlCtx
+	psql   sq.StatementBuilderType
+}
+
+func NewRepository(db *sql.DB, runner sq.StdSqlCtx) *Repository {
+	return &Repository{
+		db:     db,
+		runner: runner,
+		psql:   sq.StatementBuilder.PlaceholderFormat(sq.Dollar).RunWith(runner),
+	}
+}
+
+func (r *Repository) Create(ctx context.Context, post models.Post) error {
+	var photosJSON *string
+	if post.Photos != nil && len(*post.Photos) > 0 {
+		b, err := json.Marshal(*post.Photos)
+		if err != nil {
+			return fmt.Errorf("marshal photos: %w", err)
+		}
+		s := string(b)
+		photosJSON = &s
+	}
+
+	var recipeID *string
+	if post.Recipe != nil {
+		recipeID = &post.Recipe.Id
+	}
+
+	_, err := r.psql.Insert(postsTable).
+		Columns("id", "author_id", "text", "photos", "recipe_id", "created_at", "updated_at").
+		Values(post.Id, post.Author.Id, post.Text, photosJSON, recipeID, post.CreatedAt, post.UpdatedAt).
+		RunWith(r.runner).
+		ExecContext(ctx)
+	return err
+}
+
+func (r *Repository) GetByID(ctx context.Context, postID string) (models.Post, error) {
+	row := r.psql.
+		Select(postSelectColumns...).
+		From(postsTable).
+		Join("users ON users.id = posts.author_id").
+		LeftJoin("recipes ON recipes.id = posts.recipe_id AND recipes.public = 1").
+		Where(sq.Eq{"posts.id": postID}).
+		Limit(1).
+		RunWith(r.runner).
+		QueryRowContext(ctx)
+
+	return scanPost(row)
+}
+
+func (r *Repository) List(ctx context.Context, params ListPostsParams) ([]models.Post, int, error) {
+	pag := params.Pagination()
+
+	q := r.psql.
+		Select(postSelectColumns...).
+		From(postsTable).
+		Join("users ON users.id = posts.author_id").
+		LeftJoin("recipes ON recipes.id = posts.recipe_id AND recipes.public = 1").
+		OrderBy("posts.created_at DESC, posts.id DESC").
+		Limit(uint64(pag.GetLimit())).
+		Offset(uint64(pag.Offset()))
+
+	if params.AuthorID != nil {
+		q = q.Where(sq.Eq{"posts.author_id": *params.AuthorID})
+	}
+
+	rows, err := q.RunWith(r.runner).QueryContext(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var postList []models.Post
+	for rows.Next() {
+		p, err := scanPost(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		postList = append(postList, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	if len(postList) == 0 {
+		return postList, 0, nil
+	}
+
+	countQ := r.psql.Select("COUNT(*)").From(postsTable)
+	if params.AuthorID != nil {
+		countQ = countQ.Where(sq.Eq{"author_id": *params.AuthorID})
+	}
+	var total int
+	if err := countQ.RunWith(r.runner).QueryRowContext(ctx).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	return postList, total, nil
+}
+
+func (r *Repository) Update(ctx context.Context, postID string, text *string, photos *[]string, recipeID *string) error {
+	var photosJSON *string
+	if photos != nil {
+		b, err := json.Marshal(*photos)
+		if err != nil {
+			return fmt.Errorf("marshal photos: %w", err)
+		}
+		s := string(b)
+		photosJSON = &s
+	}
+
+	_, err := r.psql.Update(postsTable).
+		Set("text", text).
+		Set("photos", photosJSON).
+		Set("recipe_id", recipeID).
+		Set("updated_at", sq.Expr("datetime('now')")).
+		Where(sq.Eq{"id": postID}).
+		RunWith(r.runner).
+		ExecContext(ctx)
+	return err
+}
+
+func (r *Repository) Delete(ctx context.Context, postID string) error {
+	_, err := r.psql.Delete(postsTable).
+		Where(sq.Eq{"id": postID}).
+		RunWith(r.runner).
+		ExecContext(ctx)
+	return err
+}
+
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func scanPost(s scanner) (models.Post, error) {
+	var (
+		post                       models.Post
+		text, photosJSON, recipeID sql.NullString
+		recipeStatus               sql.NullString
+		name, avatarID             sql.NullString
+		authorUsername             string
+	)
+
+	err := s.Scan(
+		&post.Id, &post.Author.Id, &text, &photosJSON, &recipeID, &recipeStatus,
+		&post.CreatedAt, &post.UpdatedAt,
+		&authorUsername, &name, &avatarID,
+	)
+	if err != nil {
+		return models.Post{}, err
+	}
+
+	post.Author = sqlutil.BuildUserPreview(post.Author.Id, authorUsername, name, avatarID)
+
+	if text.Valid {
+		post.Text = &text.String
+	}
+
+	if photosJSON.Valid {
+		var photos []string
+		if err := json.Unmarshal([]byte(photosJSON.String), &photos); err != nil {
+			return models.Post{}, fmt.Errorf("unmarshal photos: %w", err)
+		}
+		post.Photos = &photos
+	}
+
+	if recipeID.Valid {
+		post.Recipe = &models.PostRecipeRef{
+			Id:     recipeID.String,
+			Status: models.PostRecipeRefStatus(recipeStatus.String),
+		}
+	}
+
+	post.Comments = []models.Comment{}
+	return post, nil
+}

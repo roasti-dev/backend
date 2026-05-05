@@ -56,3 +56,18 @@ type UserFollowed struct {
 	FollowerID string
 	TargetID   string
 }
+
+// PostVoted is published when a user upvotes a post.
+type PostVoted struct {
+	PostID   string
+	OwnerID  string
+	ByUserID string
+}
+
+// PostCommentCreated is published when a user comments on a post.
+type PostCommentCreated struct {
+	PostID    string
+	OwnerID   string
+	ByUserID  string
+	CommentID string
+}

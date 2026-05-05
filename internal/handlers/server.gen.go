@@ -137,6 +137,26 @@ type ListNotificationsParams struct {
 	Limit *externalRef0.LimitParam `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListPostsParams defines parameters for ListPosts.
+type ListPostsParams struct {
+	// AuthorId Filter by author ID
+	AuthorId *string                  `form:"author_id,omitempty" json:"author_id,omitempty"`
+	Page     *externalRef0.PageParam  `form:"page,omitempty" json:"page,omitempty"`
+	Limit    *externalRef0.LimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListPostCommentsParams defines parameters for ListPostComments.
+type ListPostCommentsParams struct {
+	Page  *externalRef0.PageParam  `form:"page,omitempty" json:"page,omitempty"`
+	Limit *externalRef0.LimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// PutPostVoteJSONBody defines parameters for PutPostVote.
+type PutPostVoteJSONBody struct {
+	// Type Direction of a post vote
+	Type externalRef0.PostVoteType `json:"type"`
+}
+
 // ListRecipesParams defines parameters for ListRecipes.
 type ListRecipesParams struct {
 	AuthorId      *string                     `form:"author_id,omitempty" json:"author_id,omitempty"`
@@ -240,6 +260,18 @@ type CreateBeanCommentJSONRequestBody = externalRef0.CreateCommentRequest
 // UpdateCommentJSONRequestBody defines body for UpdateComment for application/json ContentType.
 type UpdateCommentJSONRequestBody = externalRef0.UpdateCommentRequest
 
+// CreatePostJSONRequestBody defines body for CreatePost for application/json ContentType.
+type CreatePostJSONRequestBody = externalRef0.CreatePostRequest
+
+// UpdatePostJSONRequestBody defines body for UpdatePost for application/json ContentType.
+type UpdatePostJSONRequestBody = externalRef0.UpdatePostRequest
+
+// CreatePostCommentJSONRequestBody defines body for CreatePostComment for application/json ContentType.
+type CreatePostCommentJSONRequestBody = externalRef0.CreateCommentRequest
+
+// PutPostVoteJSONRequestBody defines body for PutPostVote for application/json ContentType.
+type PutPostVoteJSONRequestBody PutPostVoteJSONBody
+
 // CreateRecipeJSONRequestBody defines body for CreateRecipe for application/json ContentType.
 type CreateRecipeJSONRequestBody = externalRef0.CreateRecipeRequest
 
@@ -335,6 +367,33 @@ type ServerInterface interface {
 	// Get unread notification count
 	// (GET /api/v1/notifications/unread_count)
 	GetNotificationUnreadCount(w http.ResponseWriter, r *http.Request)
+	// List posts
+	// (GET /api/v1/posts)
+	ListPosts(w http.ResponseWriter, r *http.Request, params ListPostsParams)
+	// Create post
+	// (POST /api/v1/posts)
+	CreatePost(w http.ResponseWriter, r *http.Request)
+	// Delete post
+	// (DELETE /api/v1/posts/{post_id})
+	DeletePost(w http.ResponseWriter, r *http.Request, postId string)
+	// Get post by ID
+	// (GET /api/v1/posts/{post_id})
+	GetPost(w http.ResponseWriter, r *http.Request, postId string)
+	// Update post
+	// (PUT /api/v1/posts/{post_id})
+	UpdatePost(w http.ResponseWriter, r *http.Request, postId string)
+	// List post comments
+	// (GET /api/v1/posts/{post_id}/comments)
+	ListPostComments(w http.ResponseWriter, r *http.Request, postId string, params ListPostCommentsParams)
+	// Add comment to post
+	// (POST /api/v1/posts/{post_id}/comments)
+	CreatePostComment(w http.ResponseWriter, r *http.Request, postId string)
+	// Remove vote from a post
+	// (DELETE /api/v1/posts/{post_id}/vote)
+	DeletePostVote(w http.ResponseWriter, r *http.Request, postId string)
+	// Cast or replace vote on a post
+	// (PUT /api/v1/posts/{post_id}/vote)
+	PutPostVote(w http.ResponseWriter, r *http.Request, postId string)
 	// List recipes
 	// (GET /api/v1/recipes)
 	ListRecipes(w http.ResponseWriter, r *http.Request, params ListRecipesParams)
@@ -1236,6 +1295,329 @@ func (siw *ServerInterfaceWrapper) GetNotificationUnreadCount(w http.ResponseWri
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetNotificationUnreadCount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPosts operation middleware
+func (siw *ServerInterfaceWrapper) ListPosts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPostsParams
+
+	// ------------- Optional query parameter "author_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "author_id", r.URL.Query(), &params.AuthorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "author_id", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPosts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePost operation middleware
+func (siw *ServerInterfaceWrapper) CreatePost(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePost(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePost operation middleware
+func (siw *ServerInterfaceWrapper) DeletePost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePost(w, r, postId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPost operation middleware
+func (siw *ServerInterfaceWrapper) GetPost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPost(w, r, postId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePost operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePost(w, r, postId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPostComments operation middleware
+func (siw *ServerInterfaceWrapper) ListPostComments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPostCommentsParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPostComments(w, r, postId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePostComment operation middleware
+func (siw *ServerInterfaceWrapper) CreatePostComment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePostComment(w, r, postId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePostVote operation middleware
+func (siw *ServerInterfaceWrapper) DeletePostVote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePostVote(w, r, postId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutPostVote operation middleware
+func (siw *ServerInterfaceWrapper) PutPostVote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "post_id" -------------
+	var postId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "post_id", r.PathValue("post_id"), &postId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "post_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, AccessTokenCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutPostVote(w, r, postId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2204,6 +2586,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/notifications", wrapper.ListNotifications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/notifications/read_all", wrapper.MarkAllNotificationsRead)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/notifications/unread_count", wrapper.GetNotificationUnreadCount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/posts", wrapper.ListPosts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/posts", wrapper.CreatePost)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/posts/{post_id}", wrapper.DeletePost)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/posts/{post_id}", wrapper.GetPost)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/posts/{post_id}", wrapper.UpdatePost)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/posts/{post_id}/comments", wrapper.ListPostComments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/posts/{post_id}/comments", wrapper.CreatePostComment)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/posts/{post_id}/vote", wrapper.DeletePostVote)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/posts/{post_id}/vote", wrapper.PutPostVote)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/recipes", wrapper.ListRecipes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/recipes", wrapper.CreateRecipe)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/recipes/{recipe_id}", wrapper.DeleteRecipe)
@@ -3303,6 +3694,350 @@ func (response GetNotificationUnreadCount500Response) VisitGetNotificationUnread
 	return nil
 }
 
+type ListPostsRequestObject struct {
+	Params ListPostsParams
+}
+
+type ListPostsResponseObject interface {
+	VisitListPostsResponse(w http.ResponseWriter) error
+}
+
+type ListPosts200JSONResponse externalRef0.PostPage
+
+func (response ListPosts200JSONResponse) VisitListPostsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPosts500Response struct {
+}
+
+func (response ListPosts500Response) VisitListPostsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
+	return nil
+}
+
+type CreatePostRequestObject struct {
+	Body *CreatePostJSONRequestBody
+}
+
+type CreatePostResponseObject interface {
+	VisitCreatePostResponse(w http.ResponseWriter) error
+}
+
+type CreatePost201JSONResponse externalRef0.Post
+
+func (response CreatePost201JSONResponse) VisitCreatePostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePost400JSONResponse externalRef0.ApiErrorResponse
+
+func (response CreatePost400JSONResponse) VisitCreatePostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePostRequestObject struct {
+	PostId string `json:"post_id"`
+}
+
+type DeletePostResponseObject interface {
+	VisitDeletePostResponse(w http.ResponseWriter) error
+}
+
+type DeletePost204Response struct {
+}
+
+func (response DeletePost204Response) VisitDeletePostResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetPostRequestObject struct {
+	PostId string `json:"post_id"`
+}
+
+type GetPostResponseObject interface {
+	VisitGetPostResponse(w http.ResponseWriter) error
+}
+
+type GetPost200JSONResponse externalRef0.Post
+
+func (response GetPost200JSONResponse) VisitGetPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPost404JSONResponse externalRef0.ApiErrorResponse
+
+func (response GetPost404JSONResponse) VisitGetPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePostRequestObject struct {
+	PostId string `json:"post_id"`
+	Body   *UpdatePostJSONRequestBody
+}
+
+type UpdatePostResponseObject interface {
+	VisitUpdatePostResponse(w http.ResponseWriter) error
+}
+
+type UpdatePost200JSONResponse externalRef0.Post
+
+func (response UpdatePost200JSONResponse) VisitUpdatePostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePost400JSONResponse externalRef0.ApiErrorResponse
+
+func (response UpdatePost400JSONResponse) VisitUpdatePostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePost403JSONResponse externalRef0.ApiErrorResponse
+
+func (response UpdatePost403JSONResponse) VisitUpdatePostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePost404JSONResponse externalRef0.ApiErrorResponse
+
+func (response UpdatePost404JSONResponse) VisitUpdatePostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPostCommentsRequestObject struct {
+	PostId string `json:"post_id"`
+	Params ListPostCommentsParams
+}
+
+type ListPostCommentsResponseObject interface {
+	VisitListPostCommentsResponse(w http.ResponseWriter) error
+}
+
+type ListPostComments200JSONResponse externalRef0.CommentPage
+
+func (response ListPostComments200JSONResponse) VisitListPostCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPostComments404JSONResponse externalRef0.ApiErrorResponse
+
+func (response ListPostComments404JSONResponse) VisitListPostCommentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePostCommentRequestObject struct {
+	PostId string `json:"post_id"`
+	Body   *CreatePostCommentJSONRequestBody
+}
+
+type CreatePostCommentResponseObject interface {
+	VisitCreatePostCommentResponse(w http.ResponseWriter) error
+}
+
+type CreatePostComment201JSONResponse externalRef0.Comment
+
+func (response CreatePostComment201JSONResponse) VisitCreatePostCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePostComment400JSONResponse externalRef0.ApiErrorResponse
+
+func (response CreatePostComment400JSONResponse) VisitCreatePostCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePostComment404JSONResponse externalRef0.ApiErrorResponse
+
+func (response CreatePostComment404JSONResponse) VisitCreatePostCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePostVoteRequestObject struct {
+	PostId string `json:"post_id"`
+}
+
+type DeletePostVoteResponseObject interface {
+	VisitDeletePostVoteResponse(w http.ResponseWriter) error
+}
+
+type DeletePostVote200JSONResponse externalRef0.VoteResponse
+
+func (response DeletePostVote200JSONResponse) VisitDeletePostVoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePostVote404JSONResponse externalRef0.ApiErrorResponse
+
+func (response DeletePostVote404JSONResponse) VisitDeletePostVoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPostVoteRequestObject struct {
+	PostId string `json:"post_id"`
+	Body   *PutPostVoteJSONRequestBody
+}
+
+type PutPostVoteResponseObject interface {
+	VisitPutPostVoteResponse(w http.ResponseWriter) error
+}
+
+type PutPostVote200JSONResponse externalRef0.VoteResponse
+
+func (response PutPostVote200JSONResponse) VisitPutPostVoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPostVote404JSONResponse externalRef0.ApiErrorResponse
+
+func (response PutPostVote404JSONResponse) VisitPutPostVoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRecipesRequestObject struct {
 	Params ListRecipesParams
 }
@@ -4289,6 +5024,33 @@ type StrictServerInterface interface {
 	// Get unread notification count
 	// (GET /api/v1/notifications/unread_count)
 	GetNotificationUnreadCount(ctx context.Context, request GetNotificationUnreadCountRequestObject) (GetNotificationUnreadCountResponseObject, error)
+	// List posts
+	// (GET /api/v1/posts)
+	ListPosts(ctx context.Context, request ListPostsRequestObject) (ListPostsResponseObject, error)
+	// Create post
+	// (POST /api/v1/posts)
+	CreatePost(ctx context.Context, request CreatePostRequestObject) (CreatePostResponseObject, error)
+	// Delete post
+	// (DELETE /api/v1/posts/{post_id})
+	DeletePost(ctx context.Context, request DeletePostRequestObject) (DeletePostResponseObject, error)
+	// Get post by ID
+	// (GET /api/v1/posts/{post_id})
+	GetPost(ctx context.Context, request GetPostRequestObject) (GetPostResponseObject, error)
+	// Update post
+	// (PUT /api/v1/posts/{post_id})
+	UpdatePost(ctx context.Context, request UpdatePostRequestObject) (UpdatePostResponseObject, error)
+	// List post comments
+	// (GET /api/v1/posts/{post_id}/comments)
+	ListPostComments(ctx context.Context, request ListPostCommentsRequestObject) (ListPostCommentsResponseObject, error)
+	// Add comment to post
+	// (POST /api/v1/posts/{post_id}/comments)
+	CreatePostComment(ctx context.Context, request CreatePostCommentRequestObject) (CreatePostCommentResponseObject, error)
+	// Remove vote from a post
+	// (DELETE /api/v1/posts/{post_id}/vote)
+	DeletePostVote(ctx context.Context, request DeletePostVoteRequestObject) (DeletePostVoteResponseObject, error)
+	// Cast or replace vote on a post
+	// (PUT /api/v1/posts/{post_id}/vote)
+	PutPostVote(ctx context.Context, request PutPostVoteRequestObject) (PutPostVoteResponseObject, error)
 	// List recipes
 	// (GET /api/v1/recipes)
 	ListRecipes(ctx context.Context, request ListRecipesRequestObject) (ListRecipesResponseObject, error)
@@ -5136,6 +5898,267 @@ func (sh *strictHandler) GetNotificationUnreadCount(w http.ResponseWriter, r *ht
 	}
 }
 
+// ListPosts operation middleware
+func (sh *strictHandler) ListPosts(w http.ResponseWriter, r *http.Request, params ListPostsParams) {
+	var request ListPostsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPosts(ctx, request.(ListPostsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPosts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPostsResponseObject); ok {
+		if err := validResponse.VisitListPostsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePost operation middleware
+func (sh *strictHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
+	var request CreatePostRequestObject
+
+	var body CreatePostJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePost(ctx, request.(CreatePostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePostResponseObject); ok {
+		if err := validResponse.VisitCreatePostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePost operation middleware
+func (sh *strictHandler) DeletePost(w http.ResponseWriter, r *http.Request, postId string) {
+	var request DeletePostRequestObject
+
+	request.PostId = postId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePost(ctx, request.(DeletePostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePostResponseObject); ok {
+		if err := validResponse.VisitDeletePostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPost operation middleware
+func (sh *strictHandler) GetPost(w http.ResponseWriter, r *http.Request, postId string) {
+	var request GetPostRequestObject
+
+	request.PostId = postId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPost(ctx, request.(GetPostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPostResponseObject); ok {
+		if err := validResponse.VisitGetPostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePost operation middleware
+func (sh *strictHandler) UpdatePost(w http.ResponseWriter, r *http.Request, postId string) {
+	var request UpdatePostRequestObject
+
+	request.PostId = postId
+
+	var body UpdatePostJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdatePost(ctx, request.(UpdatePostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePostResponseObject); ok {
+		if err := validResponse.VisitUpdatePostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPostComments operation middleware
+func (sh *strictHandler) ListPostComments(w http.ResponseWriter, r *http.Request, postId string, params ListPostCommentsParams) {
+	var request ListPostCommentsRequestObject
+
+	request.PostId = postId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPostComments(ctx, request.(ListPostCommentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPostComments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPostCommentsResponseObject); ok {
+		if err := validResponse.VisitListPostCommentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePostComment operation middleware
+func (sh *strictHandler) CreatePostComment(w http.ResponseWriter, r *http.Request, postId string) {
+	var request CreatePostCommentRequestObject
+
+	request.PostId = postId
+
+	var body CreatePostCommentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePostComment(ctx, request.(CreatePostCommentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePostComment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePostCommentResponseObject); ok {
+		if err := validResponse.VisitCreatePostCommentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePostVote operation middleware
+func (sh *strictHandler) DeletePostVote(w http.ResponseWriter, r *http.Request, postId string) {
+	var request DeletePostVoteRequestObject
+
+	request.PostId = postId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePostVote(ctx, request.(DeletePostVoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePostVote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePostVoteResponseObject); ok {
+		if err := validResponse.VisitDeletePostVoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutPostVote operation middleware
+func (sh *strictHandler) PutPostVote(w http.ResponseWriter, r *http.Request, postId string) {
+	var request PutPostVoteRequestObject
+
+	request.PostId = postId
+
+	var body PutPostVoteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutPostVote(ctx, request.(PutPostVoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutPostVote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutPostVoteResponseObject); ok {
+		if err := validResponse.VisitPutPostVoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListRecipes operation middleware
 func (sh *strictHandler) ListRecipes(w http.ResponseWriter, r *http.Request, params ListRecipesParams) {
 	var request ListRecipesRequestObject
@@ -5738,134 +6761,146 @@ func (sh *strictHandler) HealthCheck(w http.ResponseWriter, r *http.Request) {
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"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",
-	"qf6/AQAA//9e+Bs2BeAAAA==",
+	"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",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

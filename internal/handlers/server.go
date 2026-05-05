@@ -10,6 +10,7 @@ import (
 	"github.com/nikpivkin/roasti-app-backend/internal/beans"
 	"github.com/nikpivkin/roasti-app-backend/internal/follows"
 	"github.com/nikpivkin/roasti-app-backend/internal/likes"
+	"github.com/nikpivkin/roasti-app-backend/internal/posts"
 	"github.com/nikpivkin/roasti-app-backend/internal/recipes"
 	"github.com/nikpivkin/roasti-app-backend/internal/uploads"
 	"github.com/nikpivkin/roasti-app-backend/internal/users"
@@ -53,6 +54,18 @@ type ArticleService interface {
 	CreateComment(ctx context.Context, userID, articleID, text string, parentID *string) (models.Comment, error)
 }
 
+type PostService interface {
+	CreatePost(ctx context.Context, userID string, req models.CreatePostRequest) (models.Post, error)
+	GetPost(ctx context.Context, userID, postID string) (models.Post, error)
+	ListPosts(ctx context.Context, userID string, params posts.ListPostsParams) (models.GenericPage[models.Post], error)
+	UpdatePost(ctx context.Context, userID, postID string, req models.UpdatePostRequest) (models.Post, error)
+	DeletePost(ctx context.Context, userID, postID string) error
+	PutVote(ctx context.Context, userID, postID string, voteType models.PostVoteType) (posts.VoteResult, error)
+	DeleteVote(ctx context.Context, userID, postID string) (posts.VoteResult, error)
+	CreateComment(ctx context.Context, userID, postID, text string, parentID *string) (models.Comment, error)
+	ListComments(ctx context.Context, postID string, pag models.PaginationParams) (models.GenericPage[models.CommentThread], error)
+}
+
 type BeanService interface {
 	CreateBean(ctx context.Context, userID string, req models.CreateBeanRequest) (models.Bean, error)
 	GetBean(ctx context.Context, userID, beanID string) (models.Bean, error)
@@ -72,6 +85,7 @@ type ServerHandler struct {
 	userService         *users.Service
 	recipeService       *recipes.Service
 	articleService      ArticleService
+	postService         PostService
 	userLibrary         UserLibrary
 	commentService      CommentService
 	notificationService NotificationService
@@ -86,6 +100,7 @@ func NewServerHandler(
 	userService *users.Service,
 	uploader *uploads.Service,
 	articleService ArticleService,
+	postService PostService,
 	userLibrary UserLibrary,
 	commentService CommentService,
 	notificationService NotificationService,
@@ -100,6 +115,7 @@ func NewServerHandler(
 		userService:         userService,
 		uploadService:       uploader,
 		articleService:      articleService,
+		postService:         postService,
 		userLibrary:         userLibrary,
 		commentService:      commentService,
 		notificationService: notificationService,

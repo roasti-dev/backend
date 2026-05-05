@@ -1204,3 +1204,134 @@ components:
               description: List of user previews
               items:
                 $ref: "#/components/schemas/UserPreview"
+
+    PostVoteType:
+      type: string
+      description: Direction of a post vote
+      enum:
+        - up
+        - down
+
+    PostRecipeRef:
+      type: object
+      description: Reference to a recipe attached to a post
+      required:
+        - id
+        - status
+      properties:
+        id:
+          type: string
+          description: Recipe ID
+        status:
+          type: string
+          enum:
+            - available
+            - unavailable
+          description: Whether the recipe is currently accessible
+
+    Post:
+      type: object
+      description: A short-form user post
+      required:
+        - id
+        - author
+        - rating
+        - user_vote
+        - comments
+        - comments_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          description: Unique post identifier
+        author:
+          $ref: "#/components/schemas/UserPreview"
+        text:
+          type: string
+          description: Post text, maximum 500 words
+        photos:
+          type: array
+          description: Ordered list of uploaded image IDs
+          items:
+            type: string
+        recipe:
+          $ref: "#/components/schemas/PostRecipeRef"
+          description: Attached recipe reference
+        rating:
+          type: integer
+          format: int32
+          description: Net score (upvotes minus downvotes); can be negative
+        user_vote:
+          type: string
+          nullable: true
+          enum:
+            - up
+            - down
+          description: Current user's vote, or null if not voted
+        comments:
+          type: array
+          description: Comments on this post
+          items:
+            $ref: "#/components/schemas/Comment"
+        comments_count:
+          type: integer
+          format: int32
+          description: Total number of comments
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the post was created
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when the post was last updated
+
+    CreatePostRequest:
+      type: object
+      additionalProperties: false
+      description: At least one of text or photos must be provided
+      properties:
+        text:
+          type: string
+          description: Post text, maximum 500 words
+        photos:
+          type: array
+          description: Ordered list of uploaded image IDs
+          items:
+            type: string
+        recipe_id:
+          type: string
+          description: ID of an attached recipe
+
+    UpdatePostRequest:
+      $ref: "#/components/schemas/CreatePostRequest"
+
+    VoteResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - rating
+        - user_vote
+      properties:
+        rating:
+          type: integer
+          format: int32
+          description: Updated net score
+        user_vote:
+          type: string
+          nullable: true
+          enum:
+            - up
+            - down
+          description: Current user's vote after the operation, or null if removed
+
+    PostPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Post"
