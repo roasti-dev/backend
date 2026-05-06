@@ -11,6 +11,7 @@ import (
 	"github.com/nikpivkin/roasti-app-backend/internal/articles"
 	"github.com/nikpivkin/roasti-app-backend/internal/beans"
 	"github.com/nikpivkin/roasti-app-backend/internal/likes"
+	"github.com/nikpivkin/roasti-app-backend/internal/posts"
 	"github.com/nikpivkin/roasti-app-backend/internal/recipes"
 	"github.com/nikpivkin/roasti-app-backend/internal/users"
 )
@@ -88,6 +89,20 @@ func CreateTestBean(t *testing.T, repo *beans.Repository, beanID, authorID strin
 	bean, err := repo.GetByID(t.Context(), beanID)
 	require.NoError(t, err)
 	return bean
+}
+
+func CreateTestPost(t *testing.T, repo *posts.Repository, postID, authorID string) models.Post {
+	t.Helper()
+	p := models.Post{
+		Id:        postID,
+		Author:    models.UserPreview{Id: authorID},
+		Text:      new("Test post"),
+		Comments:  []models.Comment{},
+		CreatedAt: time.Now().UTC(),
+		UpdatedAt: time.Now().UTC(),
+	}
+	require.NoError(t, repo.Create(t.Context(), p))
+	return p
 }
 
 func CreateTestLike(t *testing.T, repo *likes.Repository, userID, targetID string, targetType models.LikeTargetType) likes.Like {

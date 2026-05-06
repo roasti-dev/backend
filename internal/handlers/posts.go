@@ -97,7 +97,7 @@ func (s *ServerHandler) CreatePostComment(ctx context.Context, request CreatePos
 }
 
 func voteResultToResponse(r posts.VoteResult) models.VoteResponse {
-	var userVote nullable.Nullable[models.VoteResponseUserVote]
+	userVote := nullable.NewNullNullable[models.VoteResponseUserVote]()
 	if r.UserVote != nil {
 		userVote = nullable.NewNullableWithValue(models.VoteResponseUserVote(*r.UserVote))
 	}

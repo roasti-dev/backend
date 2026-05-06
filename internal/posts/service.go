@@ -249,7 +249,7 @@ func (s *Service) getVoteResult(ctx context.Context, userID, postID string) (Vot
 		return VoteResult{}, err
 	}
 	result := VoteResult{Rating: int(post.Rating)}
-	if post.UserVote.IsSpecified() {
+	if post.UserVote.IsSpecified() && !post.UserVote.IsNull() {
 		v := string(post.UserVote.MustGet())
 		result.UserVote = &v
 	}
