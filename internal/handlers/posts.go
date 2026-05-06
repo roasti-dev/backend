@@ -3,8 +3,6 @@ package handlers
 import (
 	"context"
 
-	"github.com/oapi-codegen/nullable"
-
 	"github.com/nikpivkin/roasti-app-backend/internal/api/models"
 	"github.com/nikpivkin/roasti-app-backend/internal/posts"
 	"github.com/nikpivkin/roasti-app-backend/internal/x/ptr"
@@ -97,9 +95,9 @@ func (s *ServerHandler) CreatePostComment(ctx context.Context, request CreatePos
 }
 
 func voteResultToResponse(r posts.VoteResult) models.VoteResponse {
-	userVote := nullable.NewNullNullable[models.VoteResponseUserVote]()
+	userVote := models.VoteDirectionNone
 	if r.UserVote != nil {
-		userVote = nullable.NewNullableWithValue(models.VoteResponseUserVote(*r.UserVote))
+		userVote = models.VoteDirection(*r.UserVote)
 	}
 	return models.VoteResponse{
 		Rating:   int32(r.Rating),

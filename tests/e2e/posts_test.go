@@ -37,7 +37,7 @@ func TestCreatePost(t *testing.T) {
 		assert.Equal(t, *defaultPostPayload.Text, *post.Text)
 		assert.Equal(t, c.Username, post.Author.Username)
 		assert.Zero(t, post.Rating)
-		assert.True(t, post.UserVote.IsNull())
+		assert.Equal(t, models.VoteDirectionNone, post.UserVote)
 		assert.Empty(t, post.Comments)
 	})
 
@@ -88,7 +88,7 @@ func TestGetPost(t *testing.T) {
 		resp, err := c.GetPostWithResponse(t.Context(), created.Id)
 		require.NoError(t, err)
 		assert.Zero(t, resp.JSON200.Rating)
-		assert.True(t, resp.JSON200.UserVote.IsNull())
+		assert.Equal(t, models.VoteDirectionNone, resp.JSON200.UserVote)
 	})
 
 	t.Run("non-existent post returns 404", func(t *testing.T) {
@@ -264,8 +264,7 @@ func TestPutPostVote(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode())
 		assert.Equal(t, int32(1), resp.JSON200.Rating)
-		v := resp.JSON200.UserVote.MustGet()
-		assert.Equal(t, models.Up, v)
+		assert.Equal(t, models.VoteDirectionUp, resp.JSON200.UserVote)
 	})
 
 	t.Run("downvote decreases rating", func(t *testing.T) {
@@ -277,8 +276,7 @@ func TestPutPostVote(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode())
 		assert.Equal(t, int32(-1), resp.JSON200.Rating)
-		v := resp.JSON200.UserVote.MustGet()
-		assert.Equal(t, models.Down, v)
+		assert.Equal(t, models.VoteDirectionDown, resp.JSON200.UserVote)
 	})
 
 	t.Run("changing vote replaces previous", func(t *testing.T) {
@@ -305,8 +303,7 @@ func TestPutPostVote(t *testing.T) {
 		resp, err := voter.GetPostWithResponse(t.Context(), post.Id)
 		require.NoError(t, err)
 		assert.Equal(t, int32(1), resp.JSON200.Rating)
-		v := resp.JSON200.UserVote.MustGet()
-		assert.Equal(t, models.PostUserVoteUp, v)
+		assert.Equal(t, models.VoteDirectionUp, resp.JSON200.UserVote)
 	})
 
 	t.Run("non-existent post returns 404", func(t *testing.T) {
@@ -342,7 +339,7 @@ func TestDeletePostVote(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode())
 		assert.Equal(t, int32(0), resp.JSON200.Rating)
-		assert.True(t, resp.JSON200.UserVote.IsNull())
+		assert.Equal(t, models.VoteDirectionNone, resp.JSON200.UserVote)
 	})
 
 	t.Run("delete with no prior vote returns 200", func(t *testing.T) {

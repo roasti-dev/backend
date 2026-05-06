@@ -1,7 +1,5 @@
 package models
 
-import "github.com/oapi-codegen/nullable"
-
 func (p *Article) LikeTargetID() string           { return p.Id }
 func (p *Article) LikeTargetType() LikeTargetType { return LikeTargetTypeArticle }
 func (p *Article) ApplyLikeInfo(isLiked bool, count int) {
@@ -15,8 +13,8 @@ func (p *Post) VoteTargetType() VoteTargetType { return VoteTargetTypePost }
 func (p *Post) ApplyVoteInfo(rating int, userVote *string) {
 	p.Rating = int32(rating)
 	if userVote != nil {
-		p.UserVote = nullable.NewNullableWithValue(PostUserVote(*userVote))
+		p.UserVote = VoteDirection(*userVote)
 	} else {
-		p.UserVote = nullable.NewNullNullable[PostUserVote]()
+		p.UserVote = VoteDirectionNone
 	}
 }

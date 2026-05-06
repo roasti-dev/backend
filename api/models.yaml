@@ -1229,6 +1229,14 @@ components:
             - unavailable
           description: Whether the recipe is currently accessible
 
+    VoteDirection:
+      type: string
+      enum:
+        - up
+        - down
+        - none
+      description: Vote direction, or "none" if not voted
+
     Post:
       type: object
       description: A short-form user post
@@ -1263,12 +1271,8 @@ components:
           format: int32
           description: Net score (upvotes minus downvotes); can be negative
         user_vote:
-          type: string
-          nullable: true
-          enum:
-            - up
-            - down
-          description: Current user's vote, or null if not voted
+          $ref: "#/components/schemas/VoteDirection"
+          description: Current user's vote, or "none" if not voted
         comments:
           type: array
           description: Comments on this post
@@ -1319,12 +1323,8 @@ components:
           format: int32
           description: Updated net score
         user_vote:
-          type: string
-          nullable: true
-          enum:
-            - up
-            - down
-          description: Current user's vote after the operation, or null if removed
+          $ref: "#/components/schemas/VoteDirection"
+          description: Current user's vote after the operation, or "none" if removed
 
     PostPage:
       allOf:
