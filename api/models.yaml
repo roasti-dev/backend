@@ -1250,7 +1250,7 @@ components:
         text:
           type: string
           description: Post text, maximum 500 words
-        photos:
+        images:
           type: array
           description: Ordered list of uploaded image IDs
           items:
@@ -1290,12 +1290,12 @@ components:
     CreatePostRequest:
       type: object
       additionalProperties: false
-      description: At least one of text or photos must be provided
+      description: At least one of text or images must be provided
       properties:
         text:
           type: string
           description: Post text, maximum 500 words
-        photos:
+        images:
           type: array
           description: Ordered list of uploaded image IDs
           items:

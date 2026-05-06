@@ -18,7 +18,7 @@ var postSelectColumns = []string{
 	"posts.id",
 	"posts.author_id",
 	"posts.text",
-	"posts.photos",
+	"posts.images",
 	"posts.recipe_id",
 	"CASE WHEN posts.recipe_id IS NULL THEN NULL WHEN recipes.id IS NOT NULL THEN 'available' ELSE 'unavailable' END",
 	"posts.created_at",
@@ -43,14 +43,14 @@ func NewRepository(db *sql.DB, runner sq.StdSqlCtx) *Repository {
 }
 
 func (r *Repository) Create(ctx context.Context, post models.Post) error {
-	var photosJSON *string
-	if post.Photos != nil && len(*post.Photos) > 0 {
-		b, err := json.Marshal(*post.Photos)
+	var imagesJSON *string
+	if post.Images != nil && len(*post.Images) > 0 {
+		b, err := json.Marshal(*post.Images)
 		if err != nil {
-			return fmt.Errorf("marshal photos: %w", err)
+			return fmt.Errorf("marshal images: %w", err)
 		}
 		s := string(b)
-		photosJSON = &s
+		imagesJSON = &s
 	}
 
 	var recipeID *string
@@ -59,8 +59,8 @@ func (r *Repository) Create(ctx context.Context, post models.Post) error {
 	}
 
 	_, err := r.psql.Insert(postsTable).
-		Columns("id", "author_id", "text", "photos", "recipe_id", "created_at", "updated_at").
-		Values(post.Id, post.Author.Id, post.Text, photosJSON, recipeID, post.CreatedAt, post.UpdatedAt).
+		Columns("id", "author_id", "text", "images", "recipe_id", "created_at", "updated_at").
+		Values(post.Id, post.Author.Id, post.Text, imagesJSON, recipeID, post.CreatedAt, post.UpdatedAt).
 		RunWith(r.runner).
 		ExecContext(ctx)
 	return err
@@ -130,20 +130,20 @@ func (r *Repository) List(ctx context.Context, params ListPostsParams) ([]models
 	return postList, total, nil
 }
 
-func (r *Repository) Update(ctx context.Context, postID string, text *string, photos *[]string, recipeID *string) error {
-	var photosJSON *string
-	if photos != nil {
-		b, err := json.Marshal(*photos)
+func (r *Repository) Update(ctx context.Context, postID string, text *string, images *[]string, recipeID *string) error {
+	var imagesJSON *string
+	if images != nil {
+		b, err := json.Marshal(*images)
 		if err != nil {
-			return fmt.Errorf("marshal photos: %w", err)
+			return fmt.Errorf("marshal images: %w", err)
 		}
 		s := string(b)
-		photosJSON = &s
+		imagesJSON = &s
 	}
 
 	_, err := r.psql.Update(postsTable).
 		Set("text", text).
-		Set("photos", photosJSON).
+		Set("images", imagesJSON).
 		Set("recipe_id", recipeID).
 		Set("updated_at", sq.Expr("datetime('now')")).
 		Where(sq.Eq{"id": postID}).
@@ -167,14 +167,14 @@ type scanner interface {
 func scanPost(s scanner) (models.Post, error) {
 	var (
 		post                       models.Post
-		text, photosJSON, recipeID sql.NullString
+		text, imagesJSON, recipeID sql.NullString
 		recipeStatus               sql.NullString
 		name, avatarID             sql.NullString
 		authorUsername             string
 	)
 
 	err := s.Scan(
-		&post.Id, &post.Author.Id, &text, &photosJSON, &recipeID, &recipeStatus,
+		&post.Id, &post.Author.Id, &text, &imagesJSON, &recipeID, &recipeStatus,
 		&post.CreatedAt, &post.UpdatedAt,
 		&authorUsername, &name, &avatarID,
 	)
@@ -188,12 +188,12 @@ func scanPost(s scanner) (models.Post, error) {
 		post.Text = &text.String
 	}
 
-	if photosJSON.Valid {
-		var photos []string
-		if err := json.Unmarshal([]byte(photosJSON.String), &photos); err != nil {
-			return models.Post{}, fmt.Errorf("unmarshal photos: %w", err)
+	if imagesJSON.Valid {
+		var images []string
+		if err := json.Unmarshal([]byte(imagesJSON.String), &images); err != nil {
+			return models.Post{}, fmt.Errorf("unmarshal images: %w", err)
 		}
-		post.Photos = &photos
+		post.Images = &images
 	}
 
 	if recipeID.Valid {

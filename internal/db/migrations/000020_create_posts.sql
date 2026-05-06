@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS posts (
     id         TEXT PRIMARY KEY,
     author_id  TEXT NOT NULL,
     text       TEXT,
-    photos     TEXT,
+    images     TEXT,
     recipe_id  TEXT,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,

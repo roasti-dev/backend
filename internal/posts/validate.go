@@ -10,14 +10,14 @@ import (
 
 const maxTextWords = 500
 
-var ErrEmptyPost = apierr.NewApiError(422, "post must contain text or at least one photo")
+var ErrEmptyPost = apierr.NewApiError(422, "post must contain text or at least one image")
 var ErrTextTooLong = apierr.NewApiError(422, "post text must not exceed 500 words")
 
 func validatePostRequest(req models.CreatePostRequest) error {
 	hasText := req.Text != nil && strings.TrimSpace(*req.Text) != ""
-	hasPhotos := req.Photos != nil && len(*req.Photos) > 0
+	hasImages := req.Images != nil && len(*req.Images) > 0
 
-	if !hasText && !hasPhotos {
+	if !hasText && !hasImages {
 		return ErrEmptyPost
 	}
 

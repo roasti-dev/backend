@@ -17,7 +17,7 @@ type postRepository interface {
 	Create(ctx context.Context, post models.Post) error
 	GetByID(ctx context.Context, postID string) (models.Post, error)
 	List(ctx context.Context, params ListPostsParams) ([]models.Post, int, error)
-	Update(ctx context.Context, postID string, text *string, photos *[]string, recipeID *string) error
+	Update(ctx context.Context, postID string, text *string, images *[]string, recipeID *string) error
 	Delete(ctx context.Context, postID string) error
 }
 
@@ -75,7 +75,7 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req models.Crea
 		Id:        id.NewID(),
 		Author:    models.UserPreview{Id: userID},
 		Text:      req.Text,
-		Photos:    req.Photos,
+		Images:    req.Images,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
@@ -90,7 +90,7 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req models.Crea
 	if err != nil {
 		return models.Post{}, err
 	}
-	s.confirmPhotos(ctx, created)
+	s.confirmImages(ctx, created)
 	return created, nil
 }
 
@@ -140,14 +140,14 @@ func (s *Service) UpdatePost(ctx context.Context, userID, postID string, req mod
 		return models.Post{}, ErrForbidden
 	}
 
-	if err := s.repo.Update(ctx, postID, req.Text, req.Photos, req.RecipeId); err != nil {
+	if err := s.repo.Update(ctx, postID, req.Text, req.Images, req.RecipeId); err != nil {
 		return models.Post{}, err
 	}
 	updated, err := s.getPost(ctx, postID, userID)
 	if err != nil {
 		return models.Post{}, err
 	}
-	s.confirmPhotos(ctx, updated)
+	s.confirmImages(ctx, updated)
 	return updated, nil
 }
 
@@ -256,13 +256,13 @@ func (s *Service) getVoteResult(ctx context.Context, userID, postID string) (Vot
 	return result, nil
 }
 
-func (s *Service) confirmPhotos(ctx context.Context, post models.Post) {
-	if post.Photos == nil {
+func (s *Service) confirmImages(ctx context.Context, post models.Post) {
+	if post.Images == nil {
 		return
 	}
-	for _, imageID := range *post.Photos {
+	for _, imageID := range *post.Images {
 		if err := s.uploader.Confirm(ctx, imageID); err != nil {
-			s.logger.WarnContext(ctx, "failed to confirm post photo",
+			s.logger.WarnContext(ctx, "failed to confirm post image",
 				slog.String("post_id", post.Id),
 				slog.String("image_id", imageID),
 			)
