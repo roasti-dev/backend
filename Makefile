@@ -64,7 +64,7 @@ openapi-lint:
 test-unit:
 	$(GO) test ./internal/...
 
-test-e2e: firebase-emulator-test wait-firebase
+test-e2e: firebase-emulator-test-stop firebase-emulator-test wait-firebase
 	APP_ENV=development \
 	FIREBASE_PROJECT_ID=$(FIREBASE_PROJECT) \
 	FIREBASE_API_KEY=test \
@@ -97,7 +97,8 @@ firebase-emulator-test:
 	$(FIREBASE) emulators:start --only auth --project $(FIREBASE_PROJECT) & echo $$! > .firebase-test.pid
 
 firebase-emulator-test-stop:
-	kill $$(cat .firebase-test.pid) 2>/dev/null || true
+	-kill $$(cat .firebase-test.pid 2>/dev/null) 2>/dev/null || true
+	-lsof -ti:$(FIREBASE_AUTH_PORT) | xargs kill -9 2>/dev/null || true
 	rm -f .firebase-test.pid
 
 clean:
