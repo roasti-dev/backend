@@ -67,15 +67,6 @@ func (s *ServerHandler) PutPostVote(ctx context.Context, request PutPostVoteRequ
 	return PutPostVote200JSONResponse(voteResultToResponse(result)), nil
 }
 
-func (s *ServerHandler) DeletePostVote(ctx context.Context, request DeletePostVoteRequestObject) (DeletePostVoteResponseObject, error) {
-	userID := requestctx.GetUserID(ctx)
-	result, err := s.postService.DeleteVote(ctx, userID, request.PostId)
-	if err != nil {
-		return nil, err
-	}
-	return DeletePostVote200JSONResponse(voteResultToResponse(result)), nil
-}
-
 func (s *ServerHandler) ListPostComments(ctx context.Context, request ListPostCommentsRequestObject) (ListPostCommentsResponseObject, error) {
 	pag := models.NewPaginationParams(ptr.FromPtr(request.Params.Page), ptr.FromPtr(request.Params.Limit))
 	page, err := s.postService.ListComments(ctx, request.PostId, pag)

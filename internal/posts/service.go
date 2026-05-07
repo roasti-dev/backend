@@ -35,7 +35,7 @@ type eventPublisher interface {
 }
 
 type voteService interface {
-	Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType string) error
+	Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType models.VoteDirection) error
 	Delete(ctx context.Context, userID, targetID string, targetType models.VoteTargetType) error
 }
 
@@ -165,7 +165,7 @@ func (s *Service) DeletePost(ctx context.Context, userID, postID string) error {
 	return s.repo.Delete(ctx, postID)
 }
 
-func (s *Service) PutVote(ctx context.Context, userID, postID string, voteType models.PostVoteType) (VoteResult, error) {
+func (s *Service) PutVote(ctx context.Context, userID, postID string, voteType models.VoteDirection) (VoteResult, error) {
 	post, err := s.repo.GetByID(ctx, postID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -173,28 +173,21 @@ func (s *Service) PutVote(ctx context.Context, userID, postID string, voteType m
 		}
 		return VoteResult{}, err
 	}
-	if err := s.voteService.Put(ctx, userID, postID, models.VoteTargetTypePost, string(voteType)); err != nil {
+	if voteType == models.VoteDirectionNone {
+		if err := s.voteService.Delete(ctx, userID, postID, models.VoteTargetTypePost); err != nil {
+			return VoteResult{}, err
+		}
+		return s.getVoteResult(ctx, userID, postID)
+	}
+	if err := s.voteService.Put(ctx, userID, postID, models.VoteTargetTypePost, voteType); err != nil {
 		return VoteResult{}, err
 	}
-	if voteType == models.PostVoteTypeUp && s.publisher != nil && post.Author.Id != userID {
+	if voteType == models.VoteDirectionUp && s.publisher != nil && post.Author.Id != userID {
 		s.publisher.Publish(events.PostVoted{
 			PostID:   postID,
 			OwnerID:  post.Author.Id,
 			ByUserID: userID,
 		})
-	}
-	return s.getVoteResult(ctx, userID, postID)
-}
-
-func (s *Service) DeleteVote(ctx context.Context, userID, postID string) (VoteResult, error) {
-	if _, err := s.repo.GetByID(ctx, postID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return VoteResult{}, ErrNotFound
-		}
-		return VoteResult{}, err
-	}
-	if err := s.voteService.Delete(ctx, userID, postID, models.VoteTargetTypePost); err != nil {
-		return VoteResult{}, err
 	}
 	return s.getVoteResult(ctx, userID, postID)
 }

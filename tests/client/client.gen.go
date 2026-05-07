@@ -144,8 +144,8 @@ type ListPostCommentsParams struct {
 
 // PutPostVoteJSONBody defines parameters for PutPostVote.
 type PutPostVoteJSONBody struct {
-	// Type Direction of a post vote
-	Type externalRef0.PostVoteType `json:"type"`
+	// Type Vote direction; "none" means no vote or removes an existing vote
+	Type externalRef0.VoteDirection `json:"type"`
 }
 
 // ListRecipesParams defines parameters for ListRecipes.
@@ -546,9 +546,6 @@ type ClientInterface interface {
 	CreatePostCommentWithBody(ctx context.Context, postId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	CreatePostComment(ctx context.Context, postId string, body CreatePostCommentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DeletePostVote request
-	DeletePostVote(ctx context.Context, postId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PutPostVoteWithBody request with any body
 	PutPostVoteWithBody(ctx context.Context, postId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1196,18 +1193,6 @@ func (c *Client) CreatePostCommentWithBody(ctx context.Context, postId string, c
 
 func (c *Client) CreatePostComment(ctx context.Context, postId string, body CreatePostCommentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreatePostCommentRequest(c.Server, postId, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) DeletePostVote(ctx context.Context, postId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeletePostVoteRequest(c.Server, postId)
 	if err != nil {
 		return nil, err
 	}
@@ -3094,40 +3079,6 @@ func NewCreatePostCommentRequestWithBody(server string, postId string, contentTy
 	return req, nil
 }
 
-// NewDeletePostVoteRequest generates requests for DeletePostVote
-func NewDeletePostVoteRequest(server string, postId string) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "post_id", postId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/posts/%s/vote", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewPutPostVoteRequest calls the generic PutPostVote builder with application/json body
 func NewPutPostVoteRequest(server string, postId string, body PutPostVoteJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -4452,9 +4403,6 @@ type ClientWithResponsesInterface interface {
 
 	CreatePostCommentWithResponse(ctx context.Context, postId string, body CreatePostCommentJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePostCommentResponse, error)
 
-	// DeletePostVoteWithResponse request
-	DeletePostVoteWithResponse(ctx context.Context, postId string, reqEditors ...RequestEditorFn) (*DeletePostVoteResponse, error)
-
 	// PutPostVoteWithBodyWithResponse request with any body
 	PutPostVoteWithBodyWithResponse(ctx context.Context, postId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutPostVoteResponse, error)
 
@@ -5546,37 +5494,6 @@ func (r CreatePostCommentResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreatePostCommentResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type DeletePostVoteResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *externalRef0.VoteResponse
-	JSON404      *externalRef0.ApiErrorResponse
-}
-
-// Status returns HTTPResponse.Status
-func (r DeletePostVoteResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r DeletePostVoteResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r DeletePostVoteResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -6703,15 +6620,6 @@ func (c *ClientWithResponses) CreatePostCommentWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseCreatePostCommentResponse(rsp)
-}
-
-// DeletePostVoteWithResponse request returning *DeletePostVoteResponse
-func (c *ClientWithResponses) DeletePostVoteWithResponse(ctx context.Context, postId string, reqEditors ...RequestEditorFn) (*DeletePostVoteResponse, error) {
-	rsp, err := c.DeletePostVote(ctx, postId, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDeletePostVoteResponse(rsp)
 }
 
 // PutPostVoteWithBodyWithResponse request with arbitrary body returning *PutPostVoteResponse
@@ -7980,39 +7888,6 @@ func ParseCreatePostCommentResponse(rsp *http.Response) (*CreatePostCommentRespo
 			return nil, err
 		}
 		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest externalRef0.ApiErrorResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseDeletePostVoteResponse parses an HTTP response from a DeletePostVoteWithResponse call
-func ParseDeletePostVoteResponse(rsp *http.Response) (*DeletePostVoteResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &DeletePostVoteResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest externalRef0.VoteResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest externalRef0.ApiErrorResponse

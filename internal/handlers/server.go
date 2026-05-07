@@ -60,8 +60,7 @@ type PostService interface {
 	ListPosts(ctx context.Context, userID string, params posts.ListPostsParams) (models.GenericPage[models.Post], error)
 	UpdatePost(ctx context.Context, userID, postID string, req models.UpdatePostRequest) (models.Post, error)
 	DeletePost(ctx context.Context, userID, postID string) error
-	PutVote(ctx context.Context, userID, postID string, voteType models.PostVoteType) (posts.VoteResult, error)
-	DeleteVote(ctx context.Context, userID, postID string) (posts.VoteResult, error)
+	PutVote(ctx context.Context, userID, postID string, voteType models.VoteDirection) (posts.VoteResult, error)
 	CreateComment(ctx context.Context, userID, postID, text string, parentID *string) (models.Comment, error)
 	ListComments(ctx context.Context, postID string, pag models.PaginationParams) (models.GenericPage[models.CommentThread], error)
 }

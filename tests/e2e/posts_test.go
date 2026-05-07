@@ -260,7 +260,7 @@ func TestPutPostVote(t *testing.T) {
 		voter := newAuthenticatedTestClient(t, srv)
 		post := createPost(t, author, defaultPostPayload)
 
-		resp, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeUp})
+		resp, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionUp})
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode())
 		assert.Equal(t, int32(1), resp.JSON200.Rating)
@@ -272,7 +272,7 @@ func TestPutPostVote(t *testing.T) {
 		voter := newAuthenticatedTestClient(t, srv)
 		post := createPost(t, author, defaultPostPayload)
 
-		resp, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeDown})
+		resp, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionDown})
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode())
 		assert.Equal(t, int32(-1), resp.JSON200.Rating)
@@ -284,10 +284,10 @@ func TestPutPostVote(t *testing.T) {
 		voter := newAuthenticatedTestClient(t, srv)
 		post := createPost(t, author, defaultPostPayload)
 
-		_, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeUp})
+		_, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionUp})
 		require.NoError(t, err)
 
-		resp, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeDown})
+		resp, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionDown})
 		require.NoError(t, err)
 		assert.Equal(t, int32(-1), resp.JSON200.Rating)
 	})
@@ -297,7 +297,7 @@ func TestPutPostVote(t *testing.T) {
 		voter := newAuthenticatedTestClient(t, srv)
 		post := createPost(t, author, defaultPostPayload)
 
-		_, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeUp})
+		_, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionUp})
 		require.NoError(t, err)
 
 		resp, err := voter.GetPostWithResponse(t.Context(), post.Id)
@@ -308,7 +308,7 @@ func TestPutPostVote(t *testing.T) {
 
 	t.Run("non-existent post returns 404", func(t *testing.T) {
 		c := newAuthenticatedTestClient(t, srv)
-		resp, err := c.PutPostVoteWithResponse(t.Context(), "non-existent-id", client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeUp})
+		resp, err := c.PutPostVoteWithResponse(t.Context(), "non-existent-id", client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionUp})
 		require.NoError(t, err)
 		assert.Equal(t, 404, resp.StatusCode())
 	})
@@ -318,54 +318,7 @@ func TestPutPostVote(t *testing.T) {
 		post := createPost(t, author, defaultPostPayload)
 
 		unauth := newTestClient(t, srv)
-		resp, err := unauth.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeUp})
-		require.NoError(t, err)
-		assert.Equal(t, 401, resp.StatusCode())
-	})
-}
-
-func TestDeletePostVote(t *testing.T) {
-	srv := setupTestServer(t)
-
-	t.Run("removes vote and resets rating", func(t *testing.T) {
-		author := newAuthenticatedTestClient(t, srv)
-		voter := newAuthenticatedTestClient(t, srv)
-		post := createPost(t, author, defaultPostPayload)
-
-		_, err := voter.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.PostVoteTypeUp})
-		require.NoError(t, err)
-
-		resp, err := voter.DeletePostVoteWithResponse(t.Context(), post.Id)
-		require.NoError(t, err)
-		assert.Equal(t, 200, resp.StatusCode())
-		assert.Equal(t, int32(0), resp.JSON200.Rating)
-		assert.Equal(t, models.VoteDirectionNone, resp.JSON200.UserVote)
-	})
-
-	t.Run("delete with no prior vote returns 200", func(t *testing.T) {
-		author := newAuthenticatedTestClient(t, srv)
-		voter := newAuthenticatedTestClient(t, srv)
-		post := createPost(t, author, defaultPostPayload)
-
-		resp, err := voter.DeletePostVoteWithResponse(t.Context(), post.Id)
-		require.NoError(t, err)
-		assert.Equal(t, 200, resp.StatusCode())
-		assert.Equal(t, int32(0), resp.JSON200.Rating)
-	})
-
-	t.Run("non-existent post returns 404", func(t *testing.T) {
-		c := newAuthenticatedTestClient(t, srv)
-		resp, err := c.DeletePostVoteWithResponse(t.Context(), "non-existent-id")
-		require.NoError(t, err)
-		assert.Equal(t, 404, resp.StatusCode())
-	})
-
-	t.Run("unauthenticated returns 401", func(t *testing.T) {
-		author := newAuthenticatedTestClient(t, srv)
-		post := createPost(t, author, defaultPostPayload)
-
-		unauth := newTestClient(t, srv)
-		resp, err := unauth.DeletePostVoteWithResponse(t.Context(), post.Id)
+		resp, err := unauth.PutPostVoteWithResponse(t.Context(), post.Id, client.PutPostVoteJSONRequestBody{Type: models.VoteDirectionUp})
 		require.NoError(t, err)
 		assert.Equal(t, 401, resp.StatusCode())
 	})

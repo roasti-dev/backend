@@ -23,10 +23,10 @@ func NewRepository(runner sq.StdSqlCtx) *Repository {
 	}
 }
 
-func (r *Repository) Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType string) error {
+func (r *Repository) Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType models.VoteDirection) error {
 	_, err := r.psql.Insert(votesTable).
 		Columns("user_id", "target_id", "target_type", "vote_type", "created_at").
-		Values(userID, targetID, string(targetType), voteType, sq.Expr("datetime('now')")).
+		Values(userID, targetID, string(targetType), string(voteType), sq.Expr("datetime('now')")).
 		Suffix("ON CONFLICT(user_id, target_id, target_type) DO UPDATE SET vote_type = excluded.vote_type").
 		RunWith(r.runner).
 		ExecContext(ctx)

@@ -460,37 +460,11 @@ paths:
                 - type
               properties:
                 type:
-                  $ref: "./models.yaml#/components/schemas/PostVoteType"
-                  description: Vote direction
+                  $ref: "./models.yaml#/components/schemas/VoteDirection"
+                  description: Vote direction; "none" removes the vote
       responses:
         "200":
           description: Vote applied
-          content:
-            application/json:
-              schema:
-                $ref: "./models.yaml#/components/schemas/VoteResponse"
-        "404":
-          description: Post not found
-          content:
-            application/json:
-              schema:
-                $ref: "./models.yaml#/components/schemas/ApiErrorResponse"
-
-    delete:
-      summary: Remove vote from a post
-      operationId: deletePostVote
-      description: Removes the current user's vote from a post.
-      tags: [posts]
-      parameters:
-        - name: post_id
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Unique post identifier
-      responses:
-        "200":
-          description: Vote removed
           content:
             application/json:
               schema:

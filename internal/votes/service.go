@@ -7,7 +7,7 @@ import (
 )
 
 type voteRepository interface {
-	Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType string) error
+	Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType models.VoteDirection) error
 	Delete(ctx context.Context, userID, targetID string, targetType models.VoteTargetType) error
 	GetInfoBatch(ctx context.Context, userID string, targetType models.VoteTargetType, targetIDs []string) (map[string]Info, error)
 }
@@ -20,7 +20,7 @@ func NewService(repo voteRepository) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType string) error {
+func (s *Service) Put(ctx context.Context, userID, targetID string, targetType models.VoteTargetType, voteType models.VoteDirection) error {
 	return s.repo.Put(ctx, userID, targetID, targetType, voteType)
 }
 
