@@ -17,6 +17,7 @@ const postsTable = "posts"
 var postSelectColumns = []string{
 	"posts.id",
 	"posts.author_id",
+	"posts.title",
 	"posts.text",
 	"posts.images",
 	"posts.recipe_id",
@@ -59,8 +60,8 @@ func (r *Repository) Create(ctx context.Context, post models.Post) error {
 	}
 
 	_, err := r.psql.Insert(postsTable).
-		Columns("id", "author_id", "text", "images", "recipe_id", "created_at", "updated_at").
-		Values(post.Id, post.Author.Id, post.Text, imagesJSON, recipeID, post.CreatedAt, post.UpdatedAt).
+		Columns("id", "author_id", "title", "text", "images", "recipe_id", "created_at", "updated_at").
+		Values(post.Id, post.Author.Id, post.Title, post.Text, imagesJSON, recipeID, post.CreatedAt, post.UpdatedAt).
 		RunWith(r.runner).
 		ExecContext(ctx)
 	return err
@@ -130,7 +131,7 @@ func (r *Repository) List(ctx context.Context, params ListPostsParams) ([]models
 	return postList, total, nil
 }
 
-func (r *Repository) Update(ctx context.Context, postID string, text *string, images *[]string, recipeID *string) error {
+func (r *Repository) Update(ctx context.Context, postID string, title string, text *string, images *[]string, recipeID *string) error {
 	var imagesJSON *string
 	if images != nil {
 		b, err := json.Marshal(*images)
@@ -142,6 +143,7 @@ func (r *Repository) Update(ctx context.Context, postID string, text *string, im
 	}
 
 	_, err := r.psql.Update(postsTable).
+		Set("title", title).
 		Set("text", text).
 		Set("images", imagesJSON).
 		Set("recipe_id", recipeID).
@@ -174,7 +176,7 @@ func scanPost(s scanner) (models.Post, error) {
 	)
 
 	err := s.Scan(
-		&post.Id, &post.Author.Id, &text, &imagesJSON, &recipeID, &recipeStatus,
+		&post.Id, &post.Author.Id, &post.Title, &text, &imagesJSON, &recipeID, &recipeStatus,
 		&post.CreatedAt, &post.UpdatedAt,
 		&authorUsername, &name, &avatarID,
 	)

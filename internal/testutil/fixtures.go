@@ -96,6 +96,7 @@ func CreateTestPost(t *testing.T, repo *posts.Repository, postID, authorID strin
 	p := models.Post{
 		Id:        postID,
 		Author:    models.UserPreview{Id: authorID},
+		Title:     "Test post",
 		Text:      new("Test post"),
 		Comments:  []models.Comment{},
 		CreatedAt: time.Now().UTC(),

@@ -1240,6 +1240,7 @@ components:
       required:
         - id
         - author
+        - title
         - rating
         - user_vote
         - comments
@@ -1252,6 +1253,10 @@ components:
           description: Unique post identifier
         author:
           $ref: "#/components/schemas/UserPreview"
+        title:
+          type: string
+          maxLength: 100
+          description: Post title, maximum 100 characters
         text:
           type: string
           description: Post text, maximum 500 words
@@ -1292,7 +1297,13 @@ components:
       type: object
       additionalProperties: false
       description: At least one of text or images must be provided
+      required:
+        - title
       properties:
+        title:
+          type: string
+          maxLength: 100
+          description: Post title, maximum 100 characters
         text:
           type: string
           description: Post text, maximum 500 words

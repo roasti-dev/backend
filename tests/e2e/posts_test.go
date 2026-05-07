@@ -12,7 +12,8 @@ import (
 )
 
 var defaultPostPayload = models.CreatePostRequest{
-	Text: new("My first post"),
+	Title: "My first post",
+	Text:  new("My first post"),
 }
 
 func createPost(t *testing.T, c *authenticatedClient, payload models.CreatePostRequest) *models.Post {
@@ -44,7 +45,7 @@ func TestCreatePost(t *testing.T) {
 	t.Run("happy path - images only", func(t *testing.T) {
 		c := newAuthenticatedTestClient(t, srv)
 		images := []string{"img-1", "img-2"}
-		resp, err := c.CreatePostWithResponse(t.Context(), models.CreatePostRequest{Images: &images})
+		resp, err := c.CreatePostWithResponse(t.Context(), models.CreatePostRequest{Title: "Images only", Images: &images})
 		require.NoError(t, err)
 		assert.Equal(t, 201, resp.StatusCode())
 		require.NotNil(t, resp.JSON201.Images)
@@ -165,7 +166,7 @@ func TestUpdatePost(t *testing.T) {
 		created := createPost(t, c, defaultPostPayload)
 
 		updated := new("Updated text")
-		resp, err := c.UpdatePostWithResponse(t.Context(), created.Id, models.UpdatePostRequest{Text: updated})
+		resp, err := c.UpdatePostWithResponse(t.Context(), created.Id, models.UpdatePostRequest{Title: "Updated title", Text: updated})
 		require.NoError(t, err)
 		assert.Equal(t, 200, resp.StatusCode())
 		assert.Equal(t, *updated, *resp.JSON200.Text)
@@ -177,14 +178,14 @@ func TestUpdatePost(t *testing.T) {
 		c2 := newAuthenticatedTestClient(t, srv)
 		created := createPost(t, c1, defaultPostPayload)
 
-		resp, err := c2.UpdatePostWithResponse(t.Context(), created.Id, models.UpdatePostRequest{Text: new("hijack")})
+		resp, err := c2.UpdatePostWithResponse(t.Context(), created.Id, models.UpdatePostRequest{Title: "Hijack", Text: new("hijack")})
 		require.NoError(t, err)
 		assert.Equal(t, 403, resp.StatusCode())
 	})
 
 	t.Run("non-existent post returns 404", func(t *testing.T) {
 		c := newAuthenticatedTestClient(t, srv)
-		resp, err := c.UpdatePostWithResponse(t.Context(), "non-existent-id", models.UpdatePostRequest{Text: new("x")})
+		resp, err := c.UpdatePostWithResponse(t.Context(), "non-existent-id", models.UpdatePostRequest{Title: "X", Text: new("x")})
 		require.NoError(t, err)
 		assert.Equal(t, 404, resp.StatusCode())
 	})
@@ -194,7 +195,7 @@ func TestUpdatePost(t *testing.T) {
 		created := createPost(t, c, defaultPostPayload)
 
 		unauth := newTestClient(t, srv)
-		resp, err := unauth.UpdatePostWithResponse(t.Context(), created.Id, models.UpdatePostRequest{Text: new("x")})
+		resp, err := unauth.UpdatePostWithResponse(t.Context(), created.Id, models.UpdatePostRequest{Title: "X", Text: new("x")})
 		require.NoError(t, err)
 		assert.Equal(t, 401, resp.StatusCode())
 	})

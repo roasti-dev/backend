@@ -17,7 +17,7 @@ type postRepository interface {
 	Create(ctx context.Context, post models.Post) error
 	GetByID(ctx context.Context, postID string) (models.Post, error)
 	List(ctx context.Context, params ListPostsParams) ([]models.Post, int, error)
-	Update(ctx context.Context, postID string, text *string, images *[]string, recipeID *string) error
+	Update(ctx context.Context, postID string, title string, text *string, images *[]string, recipeID *string) error
 	Delete(ctx context.Context, postID string) error
 }
 
@@ -74,6 +74,7 @@ func (s *Service) CreatePost(ctx context.Context, userID string, req models.Crea
 	post := models.Post{
 		Id:        id.NewID(),
 		Author:    models.UserPreview{Id: userID},
+		Title:     req.Title,
 		Text:      req.Text,
 		Images:    req.Images,
 		CreatedAt: now,
@@ -140,7 +141,7 @@ func (s *Service) UpdatePost(ctx context.Context, userID, postID string, req mod
 		return models.Post{}, ErrForbidden
 	}
 
-	if err := s.repo.Update(ctx, postID, req.Text, req.Images, req.RecipeId); err != nil {
+	if err := s.repo.Update(ctx, postID, req.Title, req.Text, req.Images, req.RecipeId); err != nil {
 		return models.Post{}, err
 	}
 	updated, err := s.getPost(ctx, postID, userID)

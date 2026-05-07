@@ -147,7 +147,7 @@ func TestPostRepository_Update(t *testing.T) {
 		repo, _ := setupPostRepo(t)
 		p := testutil.CreateTestPost(t, repo, "post-1", "user-1")
 
-		require.NoError(t, repo.Update(t.Context(), p.Id, new("updated text"), nil, nil))
+		require.NoError(t, repo.Update(t.Context(), p.Id, "Updated title", new("updated text"), nil, nil))
 
 		got, err := repo.GetByID(t.Context(), p.Id)
 		require.NoError(t, err)
@@ -159,7 +159,7 @@ func TestPostRepository_Update(t *testing.T) {
 		p := testutil.CreateTestPost(t, repo, "post-1", "user-1")
 
 		images := []string{"img-1", "img-2"}
-		require.NoError(t, repo.Update(t.Context(), p.Id, nil, &images, nil))
+		require.NoError(t, repo.Update(t.Context(), p.Id, "Updated title", nil, &images, nil))
 
 		got, err := repo.GetByID(t.Context(), p.Id)
 		require.NoError(t, err)
@@ -175,6 +175,7 @@ func TestPostRepository_Update(t *testing.T) {
 		p := models.Post{
 			Id:        "post-1",
 			Author:    models.UserPreview{Id: "user-1"},
+			Title:     "Test post",
 			Text:      new("with recipe"),
 			Recipe:    &models.PostRecipeRef{Id: recipe.Id},
 			Comments:  []models.Comment{},
@@ -183,7 +184,7 @@ func TestPostRepository_Update(t *testing.T) {
 		}
 		require.NoError(t, repo.Create(t.Context(), p))
 
-		require.NoError(t, repo.Update(t.Context(), p.Id, new("no recipe"), nil, nil))
+		require.NoError(t, repo.Update(t.Context(), p.Id, "Updated title", new("no recipe"), nil, nil))
 
 		got, err := repo.GetByID(t.Context(), p.Id)
 		require.NoError(t, err)
