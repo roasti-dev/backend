@@ -35,7 +35,7 @@ func TestPostRepository_Create(t *testing.T) {
 		assert.Equal(t, "user-1", got.Author.Username)
 		assert.Nil(t, got.Images)
 		assert.Nil(t, got.Recipe)
-		assert.Empty(t, got.Comments)
+		assert.Equal(t, int32(0), got.CommentsCount)
 	})
 
 	t.Run("with images", func(t *testing.T) {
@@ -45,7 +45,6 @@ func TestPostRepository_Create(t *testing.T) {
 			Id:        "post-1",
 			Author:    models.UserPreview{Id: "user-1"},
 			Images:    &images,
-			Comments:  []models.Comment{},
 			CreatedAt: time.Now().UTC(),
 			UpdatedAt: time.Now().UTC(),
 		}
@@ -64,7 +63,6 @@ func TestPostRepository_Create(t *testing.T) {
 			Author:    models.UserPreview{Id: "user-1"},
 			Text:      new("post with recipe"),
 			Recipe:    &models.PostRecipeRef{Id: "recipe-1"},
-			Comments:  []models.Comment{},
 			CreatedAt: time.Now().UTC(),
 			UpdatedAt: time.Now().UTC(),
 		}
@@ -89,7 +87,6 @@ func TestPostRepository_Create(t *testing.T) {
 			Author:    models.UserPreview{Id: "user-1"},
 			Text:      new("post with recipe"),
 			Recipe:    &models.PostRecipeRef{Id: recipe.Id},
-			Comments:  []models.Comment{},
 			CreatedAt: time.Now().UTC(),
 			UpdatedAt: time.Now().UTC(),
 		}
@@ -110,7 +107,6 @@ func TestPostRepository_Create(t *testing.T) {
 			Author:    models.UserPreview{Id: "user-1"},
 			Text:      new("post with recipe"),
 			Recipe:    &models.PostRecipeRef{Id: recipe.Id},
-			Comments:  []models.Comment{},
 			CreatedAt: time.Now().UTC(),
 			UpdatedAt: time.Now().UTC(),
 		}
@@ -119,6 +115,19 @@ func TestPostRepository_Create(t *testing.T) {
 		got, err := repo.GetByID(t.Context(), p.Id)
 		require.NoError(t, err)
 		assert.Equal(t, models.Available, got.Recipe.Status)
+	})
+}
+
+func TestPostRepository_CommentsCount(t *testing.T) {
+	t.Run("reflects comment count", func(t *testing.T) {
+		repo, db := setupPostRepo(t)
+		p := testutil.CreateTestPost(t, repo, "post-1", "user-1")
+		testutil.CreateTestPostComment(t, db, "comment-1", p.Id, "user-1", "great post")
+		testutil.CreateTestPostComment(t, db, "comment-2", p.Id, "user-1", "really great")
+
+		got, err := repo.GetByID(t.Context(), p.Id)
+		require.NoError(t, err)
+		assert.Equal(t, int32(2), got.CommentsCount)
 	})
 }
 
@@ -178,7 +187,6 @@ func TestPostRepository_Update(t *testing.T) {
 			Title:     "Test post",
 			Text:      new("with recipe"),
 			Recipe:    &models.PostRecipeRef{Id: recipe.Id},
-			Comments:  []models.Comment{},
 			CreatedAt: time.Now().UTC(),
 			UpdatedAt: time.Now().UTC(),
 		}
@@ -229,7 +237,7 @@ func TestPostRepository_List(t *testing.T) {
 
 		result, _, err := repo.List(t.Context(), posts.ListPostsParams{Page: new(int32(1)), Limit: new(int32(20))})
 		require.NoError(t, err)
-		assert.NotNil(t, result[0].Comments)
+		assert.Equal(t, int32(0), result[0].CommentsCount)
 	})
 
 	t.Run("returns posts in descending order by created_at", func(t *testing.T) {

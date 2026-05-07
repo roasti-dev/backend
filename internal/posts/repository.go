@@ -27,6 +27,7 @@ var postSelectColumns = []string{
 	"users.username",
 	"users.name",
 	"users.avatar_id",
+	"(SELECT COUNT(*) FROM comments WHERE comments.target_id = posts.id AND comments.target_type = 'post' AND comments.deleted_at IS NULL)",
 }
 
 type Repository struct {
@@ -179,6 +180,7 @@ func scanPost(s scanner) (models.Post, error) {
 		&post.Id, &post.Author.Id, &post.Title, &text, &imagesJSON, &recipeID, &recipeStatus,
 		&post.CreatedAt, &post.UpdatedAt,
 		&authorUsername, &name, &avatarID,
+		&post.CommentsCount,
 	)
 	if err != nil {
 		return models.Post{}, err
@@ -205,6 +207,5 @@ func scanPost(s scanner) (models.Post, error) {
 		}
 	}
 
-	post.Comments = []models.Comment{}
 	return post, nil
 }

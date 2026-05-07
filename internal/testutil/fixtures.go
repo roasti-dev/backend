@@ -69,6 +69,16 @@ func CreateTestComment(t *testing.T, db *sql.DB, commentID, articleID, authorID,
 	require.NoError(t, err)
 }
 
+func CreateTestPostComment(t *testing.T, db *sql.DB, commentID, postID, authorID, text string) {
+	t.Helper()
+	now := time.Now().UTC()
+	_, err := db.ExecContext(t.Context(),
+		`INSERT INTO comments (id, target_id, target_type, author_id, text, created_at, updated_at) VALUES (?, ?, 'post', ?, ?, ?, ?)`,
+		commentID, postID, authorID, text, now, now,
+	)
+	require.NoError(t, err)
+}
+
 func CreateTestCommentReply(t *testing.T, db *sql.DB, commentID, articleID, authorID, text, parentID string) {
 	t.Helper()
 	now := time.Now().UTC()
@@ -98,7 +108,6 @@ func CreateTestPost(t *testing.T, repo *posts.Repository, postID, authorID strin
 		Author:    models.UserPreview{Id: authorID},
 		Title:     "Test post",
 		Text:      new("Test post"),
-		Comments:  []models.Comment{},
 		CreatedAt: time.Now().UTC(),
 		UpdatedAt: time.Now().UTC(),
 	}

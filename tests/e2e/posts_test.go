@@ -39,7 +39,6 @@ func TestCreatePost(t *testing.T) {
 		assert.Equal(t, c.Username, post.Author.Username)
 		assert.Zero(t, post.Rating)
 		assert.Equal(t, models.VoteDirectionNone, post.UserVote)
-		assert.Empty(t, post.Comments)
 	})
 
 	t.Run("happy path - images only", func(t *testing.T) {

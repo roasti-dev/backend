@@ -1243,7 +1243,6 @@ components:
         - title
         - rating
         - user_vote
-        - comments
         - comments_count
         - created_at
         - updated_at
@@ -1275,11 +1274,6 @@ components:
         user_vote:
           $ref: "#/components/schemas/VoteDirection"
           description: Current user's vote, or "none" if not voted
-        comments:
-          type: array
-          description: Comments on this post
-          items:
-            $ref: "#/components/schemas/Comment"
         comments_count:
           type: integer
           format: int32
